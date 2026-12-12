@@ -111,3 +111,30 @@ Python ব্যাকএন্ডের টেস্ট চালাতে:
 ```bash
 cd backend && pytest
 ```
+
+---
+
+## ৬. GitHub Actions দিয়ে অটোমেটিক APK বিল্ড করার নিয়ম
+
+প্রজেক্টে `.github/workflows/android-ci.yml` ফাইল যুক্ত করা আছে। আপনি GitHub-এ কোড পুশ করলেই স্বয়ংক্রিয়ভাবে:
+1. অ্যান্ড্রয়েড ইউনিট ও Robolectric টেস্ট চলবে
+2. Debug APK (`app-debug.apk`) তৈরি হবে
+3. Python FastAPI ব্যাকএন্ডের `pytest` টেস্ট চলবে
+
+### প্রথমবার GitHub-এ পুশ করার কমান্ড:
+```bash
+git init
+git add .
+git commit -m "Initial commit: TOHID VOICE AI"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
+git push -u origin main
+```
+
+### GitHub থেকে তৈরি হওয়া APK ডাউনলোড করবেন যেভাবে:
+1. আপনার GitHub রিপোজিটরির **Actions** ট্যাবে যান।
+2. চলমান বা সম্পন্ন হওয়া **TOHID VOICE AI - Build & Test** ওয়ার্কফ্লোতে ক্লিক করুন।
+3. নিচের **Artifacts** সেকশন থেকে **`tohid-voice-ai-debug-apk`** ডাউনলোড করে আনজিপ করলেই `app-debug.apk` পাবেন।
+
+> *(ঐচ্ছিক)* রিলিজ APK/AAB বানাতে চাইলে GitHub Repository **Settings → Secrets and variables → Actions** এ `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, এবং `RELEASE_KEY_PASSWORD` যোগ করুন।
+
