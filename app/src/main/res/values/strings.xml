@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">TOHID VOICE AI</string>
+    <string name="app_tagline">Open-Source Bengali &amp; English Voice Studio</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_tts">Speak</string>
+    <string name="nav_clone">Clone</string>
+    <string name="nav_library">Voices</string>
+    <string name="nav_history">History</string>
+
+    <!-- Backend Status -->
+    <string name="status_online">Backend Online</string>
+    <string name="status_offline">Backend Offline</string>
+    <string name="status_demo">Demo Mode Active</string>
+    <string name="status_checking">Checking Server…</string>
+
+    <!-- Demo Mode Banner -->
+    <string name="demo_mode_disclaimer">Offline Demo Mode: Synthesized local preview tone only — NOT real AI speech. Connect a FastAPI IndicF5 / F5-TTS server in Settings for real neural TTS.</string>
+
+    <!-- Voice Cloning Consent -->
+    <string name="cloning_consent_title">Voice Ownership &amp; Ethical Consent</string>
+    <string name="cloning_consent_body">I confirm this recording is my own voice or I have explicit, documented permission from the speaker. I will not use cloned voices for impersonation, fraud, or deception.</string>
+
+    <!-- Errors -->
+    <string name="error_no_server">No inference server URL configured. Switch to Demo Mode or configure an HTTPS FastAPI server in Settings.</string>
+    <string name="error_network_timeout">Server request timed out. Neural TTS inference may still be warming up or GPU memory is busy.</string>
+</resources>

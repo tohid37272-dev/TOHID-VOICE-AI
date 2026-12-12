@@ -1,0 +1,10 @@
+{
+  "name": "TOHID VOICE AI",
+  "description": "Open-source Bengali and English AI voice generation studio powered by IndicF5 and F5-TTS FastAPI backends with voice cloning, waveform player, and offline demo mode.",
+  "requestFramePermissions": [
+    "RECORD_AUDIO"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

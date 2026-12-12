@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="generated_audio" path="generated_audio/" />
+    <files-path name="voice_references" path="voice_references/" />
+    <cache-path name="shared_audio" path="shared_audio/" />
+</paths>
