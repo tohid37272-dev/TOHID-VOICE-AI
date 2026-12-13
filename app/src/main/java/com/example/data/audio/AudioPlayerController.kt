@@ -68,7 +68,9 @@ class AudioPlayerController {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
-                setDataSource(file.absolutePath)
+                java.io.FileInputStream(file).use { fis ->
+                    setDataSource(fis.fd)
+                }
                 prepare()
                 val speed = _state.value.playbackSpeed
                 if (speed != 1.0f) {

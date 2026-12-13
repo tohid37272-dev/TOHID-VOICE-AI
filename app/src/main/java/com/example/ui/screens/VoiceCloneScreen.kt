@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.UploadFile
@@ -91,6 +92,7 @@ fun VoiceCloneScreen(
     onStopRecord: () -> Unit,
     onImportAudioUri: (Uri, String) -> Unit,
     onClearFile: () -> Unit,
+    onPreviewFile: (java.io.File) -> Unit,
     onSubmitClone: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -260,6 +262,19 @@ fun VoiceCloneScreen(
                                     color = StatusOnline,
                                     modifier = Modifier.weight(1f)
                                 )
+                                val refFile = uiState.selectedReferenceFile
+                                if (refFile != null) {
+                                    IconButton(
+                                        onClick = { onPreviewFile(refFile) },
+                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PlayArrow,
+                                            contentDescription = "Play reference audio",
+                                            tint = StatusOnline
+                                        )
+                                    }
+                                }
                                 IconButton(
                                     onClick = onClearFile,
                                     modifier = Modifier.minimumInteractiveComponentSize()

@@ -1,6 +1,7 @@
 package com.example.di
 
 import android.content.Context
+import com.example.data.audio.AndroidDeviceTtsEngine
 import com.example.data.audio.AudioExportManager
 import com.example.data.audio.AudioPlayerController
 import com.example.data.audio.MockAudioGenerator
@@ -19,6 +20,7 @@ class AppContainer(context: Context) {
     val preferencesManager: PreferencesManager by lazy { PreferencesManager(appContext, cryptoHelper) }
     val apiClient: DynamicApiClient by lazy { DynamicApiClient() }
     val mockAudioGenerator: MockAudioGenerator by lazy { MockAudioGenerator() }
+    val deviceTtsEngine: AndroidDeviceTtsEngine by lazy { AndroidDeviceTtsEngine(appContext) }
     val exportManager: AudioExportManager by lazy { AudioExportManager(appContext) }
     val audioPlayer: AudioPlayerController by lazy { AudioPlayerController() }
     val audioRecorder: WavAudioRecorder by lazy { WavAudioRecorder() }
@@ -30,7 +32,8 @@ class AppContainer(context: Context) {
             preferencesManager = preferencesManager,
             apiClient = apiClient,
             mockAudioGenerator = mockAudioGenerator,
-            exportManager = exportManager
+            exportManager = exportManager,
+            deviceTtsEngine = deviceTtsEngine
         )
     }
 }

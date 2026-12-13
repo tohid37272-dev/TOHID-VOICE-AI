@@ -159,12 +159,12 @@ fun DemoModeBanner(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Offline Demo Mode Active",
+                    text = "Offline Device Mode Active",
                     style = MaterialTheme.typography.labelLarge,
                     color = StatusDemoAmber
                 )
                 Text(
-                    text = "Synthesizes local preview chimes only — NOT real AI speech. Tap to connect your IndicF5 / F5-TTS server.",
+                    text = "Uses your phone's built-in Bengali/English TTS voice (or chime fallback). Tap to connect your IndicF5 / F5-TTS GPU server for neural AI & voice cloning.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                 )

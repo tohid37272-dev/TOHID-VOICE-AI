@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.data.audio.AndroidDeviceTtsEngine
 import com.example.data.audio.AudioExportManager
 import com.example.data.audio.MockAudioGenerator
 import com.example.data.audio.WaveformExtractor
@@ -42,7 +43,8 @@ class VoiceRepository(
     private val preferencesManager: PreferencesManager,
     private val apiClient: DynamicApiClient,
     private val mockAudioGenerator: MockAudioGenerator,
-    private val exportManager: AudioExportManager
+    private val exportManager: AudioExportManager,
+    private val deviceTtsEngine: AndroidDeviceTtsEngine? = null
 ) {
     val settingsFlow: Flow<AppSettings> = preferencesManager.settingsFlow
 
@@ -150,35 +152,68 @@ class VoiceRepository(
             if (cleanText.length > 36) "$it…" else it
         }
 
-        // Offline Demo Mode — generates clearly labeled local synthetic chime audio ONLY
+        // Offline / On-Device Mode: First try Android built-in Bengali/English TTS for real spoken audio;
+        // if device lacks a TTS engine/language pack, fall back to clearly labeled chime preview.
         if (settings.demoModeEnabled) {
-            onProgress("Synthesizing offline demo preview audio…")
-            val demoFile = File(exportManager.getGeneratedAudioDir(), "demo_${language.code}_${id.take(8)}.wav")
-            val demo = mockAudioGenerator.generateDemoToneWav(
-                outputFile = demoFile,
+            onProgress("Synthesizing ${language.displayName} speech on device…")
+            val outFile = File(exportManager.getGeneratedAudioDir(), "voice_${language.code}_${id.take(8)}.wav")
+            val deviceResult = deviceTtsEngine?.synthesizeToWav(
+                outputFile = outFile,
                 text = cleanText,
                 language = language,
+                voiceGender = voice.gender,
                 speed = speed
             )
-            val record = GenerationRecord(
-                id = id,
-                title = title,
-                text = cleanText,
-                language = language,
-                voiceId = voice.id,
-                voiceName = voice.name,
-                modelId = "offline-demo-synth",
-                speed = speed,
-                emotion = emotion,
-                instructions = instructions,
-                format = AudioFormat.WAV,
-                filePath = demo.file.absolutePath,
-                durationMs = demo.durationMs,
-                fileSizeBytes = demo.file.length(),
-                waveformPeaks = demo.waveformPeaks,
-                isMock = true,
-                createdAt = System.currentTimeMillis()
-            )
+
+            val record = if (deviceResult != null && deviceResult.isSuccess) {
+                val speech = deviceResult.getOrThrow()
+                GenerationRecord(
+                    id = id,
+                    title = title,
+                    text = cleanText,
+                    language = language,
+                    voiceId = voice.id,
+                    voiceName = voice.name,
+                    modelId = "android-device-tts",
+                    speed = speed,
+                    emotion = emotion,
+                    instructions = instructions,
+                    format = AudioFormat.WAV,
+                    filePath = speech.file.absolutePath,
+                    durationMs = speech.durationMs,
+                    fileSizeBytes = speech.file.length(),
+                    waveformPeaks = speech.waveformPeaks,
+                    isMock = false,
+                    createdAt = System.currentTimeMillis()
+                )
+            } else {
+                onProgress("Generating offline demo chime preview…")
+                val demo = mockAudioGenerator.generateDemoToneWav(
+                    outputFile = outFile,
+                    text = cleanText,
+                    language = language,
+                    speed = speed
+                )
+                GenerationRecord(
+                    id = id,
+                    title = title,
+                    text = cleanText,
+                    language = language,
+                    voiceId = voice.id,
+                    voiceName = voice.name,
+                    modelId = "offline-demo-synth",
+                    speed = speed,
+                    emotion = emotion,
+                    instructions = instructions,
+                    format = AudioFormat.WAV,
+                    filePath = demo.file.absolutePath,
+                    durationMs = demo.durationMs,
+                    fileSizeBytes = demo.file.length(),
+                    waveformPeaks = demo.waveformPeaks,
+                    isMock = true,
+                    createdAt = System.currentTimeMillis()
+                )
+            }
             if (settings.autoSaveHistory) {
                 historyDao.insert(GenerationHistoryEntity.fromDomain(record))
             }
@@ -356,12 +391,23 @@ class VoiceRepository(
 
         val settings = settingsFlow.first()
         if (settings.demoModeEnabled || settings.serverUrl.isBlank()) {
-            val demoSample = File(exportManager.getVoiceReferencesDir(), "demo_sample_${voice.id}.wav")
-            val text = if (voice.language == SupportedLanguage.BENGALI) {
-                "স্বাগতম, এটি একটি ডেমো ভয়েস প্রিভিউ।"
+            val text = voice.referenceTranscript ?: if (voice.language == SupportedLanguage.BENGALI) {
+                "নমস্কার, আমি তোহিদ ভয়েস এআই থেকে বলছি।"
             } else {
-                "Welcome, this is an offline demo preview."
+                "Welcome to Tohid Voice AI studio."
             }
+            val speechFile = File(exportManager.getVoiceReferencesDir(), "device_sample_${voice.id}.wav")
+            val deviceRes = deviceTtsEngine?.synthesizeToWav(
+                outputFile = speechFile,
+                text = text,
+                language = voice.language,
+                voiceGender = voice.gender,
+                speed = 1.0f
+            )
+            if (deviceRes != null && deviceRes.isSuccess) {
+                return@withContext Result.success(speechFile)
+            }
+            val demoSample = File(exportManager.getVoiceReferencesDir(), "demo_sample_${voice.id}.wav")
             mockAudioGenerator.generateDemoToneWav(demoSample, text, voice.language, 1.0f)
             return@withContext Result.success(demoSample)
         }

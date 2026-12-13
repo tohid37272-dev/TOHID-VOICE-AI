@@ -39,8 +39,14 @@ class TtsViewModel(
     init {
         viewModelScope.launch {
             val settings = repository.settingsFlow.first()
+            val defaultSample = if (settings.preferredLanguage == SupportedLanguage.BENGALI) {
+                "আসসালামু আলাইকুম, তোহিদ ভয়েস এআই স্টুডিওতে আপনাকে স্বাগতম।"
+            } else {
+                "Welcome to Tohid Voice AI. Open-source Bengali and English voice studio."
+            }
             _uiState.update {
                 it.copy(
+                    text = it.text.ifBlank { defaultSample },
                     language = settings.preferredLanguage,
                     selectedModelId = settings.preferredLanguage.recommendedModel,
                     format = settings.defaultFormat

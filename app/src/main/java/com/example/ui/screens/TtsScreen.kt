@@ -183,15 +183,28 @@ fun TtsScreen(
                     text = "Script",
                     style = MaterialTheme.typography.titleSmall
                 )
-                Text(
-                    text = "Insert ${uiState.language.displayName} Sample",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = CyanPrimary,
-                    modifier = Modifier
-                        .clickable { onInsertSample(uiState.language) }
-                        .padding(6.dp)
-                        .testTag("insert_sample_text_button")
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (uiState.text.isNotEmpty()) {
+                        Text(
+                            text = "Clear",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clickable { onTextChange("") }
+                                .padding(6.dp)
+                                .testTag("clear_text_button")
+                        )
+                    }
+                    Text(
+                        text = "Sample",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = CyanPrimary,
+                        modifier = Modifier
+                            .clickable { onInsertSample(uiState.language) }
+                            .padding(6.dp)
+                            .testTag("insert_sample_text_button")
+                    )
+                }
             }
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
@@ -407,7 +420,7 @@ fun TtsScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (settings.demoModeEnabled) "Generate Demo Preview" else "Generate AI Speech",
+                        text = if (settings.demoModeEnabled) "Generate & Speak Voice" else "Generate AI Speech",
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -471,7 +484,11 @@ fun TtsScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = if (record.isMock) "Demo Audio Preview (Not AI Speech)" else "Generated ${record.format.extension.uppercase()} Ready",
+                                        text = when {
+                                            record.isMock -> "Demo Chime Preview (No TTS Engine)"
+                                            record.modelId == "android-device-tts" -> "Device Speech (${record.format.extension.uppercase()}) Ready"
+                                            else -> "AI Speech (${record.format.extension.uppercase()}) Ready"
+                                        },
                                         style = MaterialTheme.typography.titleSmall,
                                         color = if (record.isMock) StatusDemoAmber else CyanPrimary
                                     )

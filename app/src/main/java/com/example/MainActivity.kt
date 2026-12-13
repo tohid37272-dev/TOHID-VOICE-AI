@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -61,7 +61,6 @@ import com.example.ui.navigation.AudioPlayerRoute
 import com.example.ui.navigation.HistoryRoute
 import com.example.ui.navigation.HomeRoute
 import com.example.ui.navigation.SettingsRoute
-import com.example.ui.navigation.SplashRoute
 import com.example.ui.navigation.TtsRoute
 import com.example.ui.navigation.VoiceCloneRoute
 import com.example.ui.navigation.VoiceLibraryRoute
@@ -152,6 +151,7 @@ private fun TohidVoiceApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingExportRecord by remember { mutableStateOf<GenerationRecord?>(null) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("audio/*")
@@ -191,20 +191,20 @@ private fun TohidVoiceApp(
         )
     }
 
-    val showChrome = destination != null &&
-        !destination.hasRoute<SplashRoute>() &&
+    val showChrome = !showSplash &&
+        destination != null &&
         !destination.hasRoute<SettingsRoute>() &&
         !destination.hasRoute<AboutRoute>() &&
         !destination.hasRoute<AudioPlayerRoute>()
 
-    val showMiniPlayer = destination != null &&
-        !destination.hasRoute<SplashRoute>() &&
+    val showMiniPlayer = !showSplash &&
+        destination != null &&
         !destination.hasRoute<AudioPlayerRoute>() &&
         playerState.currentTrackId != null
 
     val navigateTopLevel: (Any) -> Unit = { route ->
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo<HomeRoute> {
                 saveState = true
             }
             launchSingleTop = true
@@ -309,18 +309,8 @@ private fun TohidVoiceApp(
                         Box(modifier = Modifier.weight(1f)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = SplashRoute
+                                startDestination = HomeRoute
                             ) {
-                                composable<SplashRoute> {
-                                    SplashScreen(
-                                        onFinished = {
-                                            navController.navigate(HomeRoute) {
-                                                popUpTo<SplashRoute> { inclusive = true }
-                                            }
-                                        }
-                                    )
-                                }
-
                                 composable<HomeRoute> {
                                     HomeScreen(
                                         settings = settings,
@@ -407,6 +397,16 @@ private fun TohidVoiceApp(
                                         onStopRecord = cloneViewModel::stopMicRecording,
                                         onImportAudioUri = cloneViewModel::importAudioFromUri,
                                         onClearFile = cloneViewModel::clearSelectedFile,
+                                        onPreviewFile = { file ->
+                                            mainViewModel.audioPlayer.playFile(
+                                                trackId = "ref_preview_${file.name}",
+                                                title = "Voice Reference Preview",
+                                                subtitle = file.name,
+                                                file = file,
+                                                isMock = false,
+                                                waveformPeaks = com.example.data.audio.WaveformExtractor.extractPeaks(file)
+                                            )
+                                        },
                                         onSubmitClone = {
                                             cloneViewModel.submitClone {
                                                 mainViewModel.refreshStorageStats()
@@ -505,6 +505,10 @@ private fun TohidVoiceApp(
                     }
                 }
             }
+        }
+
+        if (showSplash) {
+            SplashScreen(onFinished = { showSplash = false })
         }
     }
 }
