@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.audio.AudioExportManager
@@ -12,6 +13,10 @@ import com.example.data.remote.DynamicApiClient
 import com.example.data.repository.VoiceRepository
 import com.example.domain.model.AudioFormat
 import com.example.domain.model.SupportedLanguage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -24,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -32,6 +38,8 @@ class VoiceRepositoryRobolectricTest {
     private lateinit var context: Context
     private lateinit var database: AppDatabase
     private lateinit var repository: VoiceRepository
+    private lateinit var dataStoreScope: CoroutineScope
+    private lateinit var prefsFile: File
 
     @Before
     fun setUp() {
@@ -39,10 +47,16 @@ class VoiceRepositoryRobolectricTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+        dataStoreScope = CoroutineScope(Dispatchers.IO + Job())
+        prefsFile = File(context.cacheDir, "test_prefs_${UUID.randomUUID()}.preferences_pb")
+        val testStore = PreferenceDataStoreFactory.create(
+            scope = dataStoreScope,
+            produceFile = { prefsFile }
+        )
         repository = VoiceRepository(
             historyDao = database.generationHistoryDao(),
             voiceDao = database.savedVoiceDao(),
-            preferencesManager = PreferencesManager(context, CryptoHelper()),
+            preferencesManager = PreferencesManager(context, CryptoHelper(), testStore),
             apiClient = DynamicApiClient(),
             mockAudioGenerator = MockAudioGenerator(),
             exportManager = AudioExportManager(context)
@@ -52,6 +66,8 @@ class VoiceRepositoryRobolectricTest {
     @After
     fun tearDown() {
         database.close()
+        dataStoreScope.cancel()
+        prefsFile.delete()
     }
 
     @Test

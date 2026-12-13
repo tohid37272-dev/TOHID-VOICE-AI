@@ -21,11 +21,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -45,9 +45,6 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run Android Unit & Robolectric Tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
-
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
@@ -57,6 +54,9 @@ jobs:
           name: tohid-voice-ai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Run Android Unit & Robolectric Tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Upload Test Reports (on failure)
         if: failure()
@@ -87,12 +87,12 @@ jobs:
             echo "RELEASE_KEYSTORE_BASE64 secret not set; skipping release APK."
           fi
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         if: steps.check_secrets.outputs.has_keystore == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Gradle
         if: steps.check_secrets.outputs.has_keystore == 'true'
@@ -106,6 +106,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
           echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_PATH"
           ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
 
@@ -140,4 +143,4 @@ jobs:
 
       - name: Run Backend Pytest Suite
         working-directory: backend
-        run: pytest -v
+        run: python -m pytest -v

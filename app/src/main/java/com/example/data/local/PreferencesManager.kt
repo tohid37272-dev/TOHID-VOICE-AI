@@ -19,8 +19,11 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 class PreferencesManager(
     private val context: Context,
-    private val cryptoHelper: CryptoHelper
+    private val cryptoHelper: CryptoHelper,
+    private val customDataStore: DataStore<Preferences>? = null
 ) {
+    private val store: DataStore<Preferences>
+        get() = customDataStore ?: context.dataStore
     private object Keys {
         val SERVER_URL = stringPreferencesKey("server_url")
         val ENCRYPTED_API_TOKEN = stringPreferencesKey("encrypted_api_token")
@@ -31,7 +34,7 @@ class PreferencesManager(
         val AUTO_SAVE_HISTORY = booleanPreferencesKey("auto_save_history")
     }
 
-    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+    val settingsFlow: Flow<AppSettings> = store.data.map { prefs ->
         val tokenEncrypted = prefs[Keys.ENCRYPTED_API_TOKEN].orEmpty()
         AppSettings(
             serverUrl = prefs[Keys.SERVER_URL].orEmpty(),
@@ -51,14 +54,14 @@ class PreferencesManager(
     }
 
     suspend fun getDecryptedApiToken(): String {
-        val prefs = context.dataStore.data.first()
+        val prefs = store.data.first()
         val encrypted = prefs[Keys.ENCRYPTED_API_TOKEN].orEmpty()
         return cryptoHelper.decrypt(encrypted)
     }
 
     suspend fun updateServerConfig(serverUrl: String, plainApiToken: String?) {
         val normalized = serverUrl.trim().trimEnd('/')
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.SERVER_URL] = normalized
             if (plainApiToken != null) {
                 if (plainApiToken.isBlank()) {
@@ -71,37 +74,37 @@ class PreferencesManager(
     }
 
     suspend fun clearApiToken() {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs.remove(Keys.ENCRYPTED_API_TOKEN)
         }
     }
 
     suspend fun setDemoModeEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.DEMO_MODE_ENABLED] = enabled
         }
     }
 
     suspend fun setPreferredLanguage(language: SupportedLanguage) {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.PREFERRED_LANGUAGE] = language.code
         }
     }
 
     suspend fun setThemeMode(themeMode: ThemeMode) {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.THEME_MODE] = themeMode.name
         }
     }
 
     suspend fun setDefaultFormat(format: AudioFormat) {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.DEFAULT_FORMAT] = format.name
         }
     }
 
     suspend fun setAutoSaveHistory(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
+        store.edit { prefs ->
             prefs[Keys.AUTO_SAVE_HISTORY] = enabled
         }
     }
