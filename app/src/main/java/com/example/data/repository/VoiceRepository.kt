@@ -66,9 +66,15 @@ class VoiceRepository(
     val backendHealth: StateFlow<BackendHealth> = _backendHealth.asStateFlow()
 
     suspend fun ensureDefaultVoicesSeeded() {
+        // Refresh built-in preset catalog cleanly while preserving user-cloned voices
         val current = voiceDao.observeAll().first()
-        if (current.isEmpty()) {
-            voiceDao.insertAll(defaultDemoVoices().map { SavedVoiceEntity.fromDomain(it) })
+        val desiredPresets = defaultDemoVoices()
+        val desiredIds = desiredPresets.map { it.id }.toSet()
+        val hasMissingOrOldPresets = current.none { it.id == "indicf5_bn_tariq" } ||
+            desiredIds.any { id -> current.none { it.id == id } }
+        if (current.isEmpty() || hasMissingOrOldPresets) {
+            voiceDao.clearNonClonedCatalog()
+            voiceDao.insertAll(desiredPresets.map { SavedVoiceEntity.fromDomain(it) })
         }
     }
 
@@ -161,6 +167,7 @@ class VoiceRepository(
                 outputFile = outFile,
                 text = cleanText,
                 language = language,
+                voiceId = voice.id,
                 voiceGender = voice.gender,
                 speed = speed
             )
@@ -392,15 +399,16 @@ class VoiceRepository(
         val settings = settingsFlow.first()
         if (settings.demoModeEnabled || settings.serverUrl.isBlank()) {
             val text = voice.referenceTranscript ?: if (voice.language == SupportedLanguage.BENGALI) {
-                "নমস্কার, আমি তোহিদ ভয়েস এআই থেকে বলছি।"
+                "আসসালামু আলাইকুম, আমি তোহিদ ভয়েস এআই থেকে বলছি।"
             } else {
-                "Welcome to Tohid Voice AI studio."
+                "Assalamu Alaikum, welcome to Tohid Voice AI studio."
             }
             val speechFile = File(exportManager.getVoiceReferencesDir(), "device_sample_${voice.id}.wav")
             val deviceRes = deviceTtsEngine?.synthesizeToWav(
                 outputFile = speechFile,
                 text = text,
                 language = voice.language,
+                voiceId = voice.id,
                 voiceGender = voice.gender,
                 speed = 1.0f
             )
@@ -531,49 +539,140 @@ class VoiceRepository(
         )
 
         fun defaultDemoVoices(): List<VoiceProfile> = listOf(
+            // Bengali Voices (IndicF5 / Device Bengali)
             VoiceProfile(
-                id = "indicf5_bn_ananya",
-                name = "Ananya (Bengali Studio)",
+                id = "indicf5_bn_tariq",
+                name = "Tariq (তারেক)",
                 language = SupportedLanguage.BENGALI,
-                gender = "Female",
-                style = "Warm Narration • IndicF5",
+                gender = "Male",
+                style = "Warm Studio • IndicF5",
                 modelId = "indicf5",
                 isCloned = false,
                 sampleAvailable = true,
-                referenceTranscript = "নমস্কার, আমি তোহিদ ভয়েস এআই থেকে বলছি।"
+                referenceTranscript = "আসসালামু আলাইকুম, আমি তারেক। তোহিদ ভয়েস এআই স্টুডিওতে আপনাকে স্বাগতম।"
+            ),
+            VoiceProfile(
+                id = "indicf5_bn_ayesha",
+                name = "Ayesha (আয়েশা)",
+                language = SupportedLanguage.BENGALI,
+                gender = "Female",
+                style = "Gentle Narration • IndicF5",
+                modelId = "indicf5",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "আসসালামু আলাইকুম, আমি আয়েশা। আজকে আমরা সুন্দর একটি গল্প শুনব।"
             ),
             VoiceProfile(
                 id = "indicf5_bn_rafiq",
-                name = "Rafiq (Bengali News)",
+                name = "Rafiq (রফিক)",
                 language = SupportedLanguage.BENGALI,
                 gender = "Male",
-                style = "Crisp Broadcast • IndicF5",
+                style = "Crisp News • IndicF5",
                 modelId = "indicf5",
                 isCloned = false,
                 sampleAvailable = true,
-                referenceTranscript = "আজকের প্রধান সংবাদে আপনাদের সবাইকে স্বাগতম।"
+                referenceTranscript = "আসসালামু আলাইকুম, আজকের প্রধান সংবাদে আপনাদের সবাইকে স্বাগতম।"
+            ),
+            VoiceProfile(
+                id = "indicf5_bn_zainab",
+                name = "Zainab (যায়নাব)",
+                language = SupportedLanguage.BENGALI,
+                gender = "Female",
+                style = "Calm Reminder • IndicF5",
+                modelId = "indicf5",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "বিসমিল্লাহির রাহমানির রাহিম। ধৈর্য ও কৃতজ্ঞতায় হৃদয়ে প্রশান্তি আসে।"
+            ),
+            VoiceProfile(
+                id = "indicf5_bn_yusuf",
+                name = "Yusuf (ইউসুফ)",
+                language = SupportedLanguage.BENGALI,
+                gender = "Male",
+                style = "Deep Documentary • IndicF5",
+                modelId = "indicf5",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "ইসলামের সোনালী ইতিহাস ও জ্ঞান-বিজ্ঞানের গল্প নিয়ে আজকের আয়োজন।"
+            ),
+            VoiceProfile(
+                id = "indicf5_bn_maryam",
+                name = "Maryam (মরিয়ম)",
+                language = SupportedLanguage.BENGALI,
+                gender = "Female",
+                style = "Bright Conversational • IndicF5",
+                modelId = "indicf5",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "কেমন আছেন সবাই? চলুন আজ বাংলায় নতুন কিছু শেখা যাক।"
+            ),
+
+            // English Voices (F5-TTS / Device English)
+            VoiceProfile(
+                id = "f5_en_bilal",
+                name = "Bilal (Studio)",
+                language = SupportedLanguage.ENGLISH,
+                gender = "Male",
+                style = "Warm Podcast • F5-TTS",
+                modelId = "f5-tts",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "Assalamu Alaikum, welcome to Tohid Voice AI studio."
+            ),
+            VoiceProfile(
+                id = "f5_en_amina",
+                name = "Amina (Calm)",
+                language = SupportedLanguage.ENGLISH,
+                gender = "Female",
+                style = "Serene Reflection • F5-TTS",
+                modelId = "f5-tts",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "Peace be upon you. Let us begin with clarity and calm."
+            ),
+            VoiceProfile(
+                id = "f5_en_omar",
+                name = "Omar (Deep)",
+                language = SupportedLanguage.ENGLISH,
+                gender = "Male",
+                style = "Documentary Deep • F5-TTS",
+                modelId = "f5-tts",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "Precision acoustic synthesis powered by open-source voice models."
+            ),
+            VoiceProfile(
+                id = "f5_en_hana",
+                name = "Hana (Crisp)",
+                language = SupportedLanguage.ENGLISH,
+                gender = "Female",
+                style = "Clear Explainer • F5-TTS",
+                modelId = "f5-tts",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "Welcome! Today we explore natural bilingual speech synthesis."
+            ),
+            VoiceProfile(
+                id = "f5_en_farhan",
+                name = "Farhan (Dynamic)",
+                language = SupportedLanguage.ENGLISH,
+                gender = "Male",
+                style = "Youthful Narration • F5-TTS",
+                modelId = "f5-tts",
+                isCloned = false,
+                sampleAvailable = true,
+                referenceTranscript = "Hey everyone, welcome back to a brand new episode!"
             ),
             VoiceProfile(
                 id = "f5_en_aria",
-                name = "Aria (English Studio)",
+                name = "Aria (Natural)",
                 language = SupportedLanguage.ENGLISH,
                 gender = "Female",
-                style = "Clear Conversational • F5-TTS",
+                style = "Conversational • F5-TTS",
                 modelId = "f5-tts",
                 isCloned = false,
                 sampleAvailable = true,
                 referenceTranscript = "Hello, welcome to Tohid Voice AI studio."
-            ),
-            VoiceProfile(
-                id = "f5_en_marcus",
-                name = "Marcus (English Deep)",
-                language = SupportedLanguage.ENGLISH,
-                gender = "Male",
-                style = "Documentary Calm • F5-TTS",
-                modelId = "f5-tts",
-                isCloned = false,
-                sampleAvailable = true,
-                referenceTranscript = "Precision acoustic synthesis powered by open-source models."
             )
         )
     }

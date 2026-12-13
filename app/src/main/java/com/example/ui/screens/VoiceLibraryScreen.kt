@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,12 +69,16 @@ fun VoiceLibraryScreen(
     modifier: Modifier = Modifier
 ) {
     var filterLang by remember { mutableStateOf<SupportedLanguage?>(null) }
+    var filterGender by remember { mutableStateOf<String?>(null) }
     var onlyPersonal by remember { mutableStateOf(false) }
 
-    val filtered = voices.filter { voice ->
-        val matchesLang = filterLang == null || voice.language == filterLang
-        val matchesPersonal = !onlyPersonal || voice.isCloned
-        matchesLang && matchesPersonal
+    val filtered = remember(voices, filterLang, filterGender, onlyPersonal) {
+        voices.filter { voice ->
+            val matchesLang = filterLang == null || voice.language == filterLang
+            val matchesGender = filterGender == null || voice.gender.equals(filterGender, ignoreCase = true)
+            val matchesPersonal = !onlyPersonal || voice.isCloned
+            matchesLang && matchesGender && matchesPersonal
+        }
     }
 
     LazyColumn(
@@ -89,13 +94,13 @@ fun VoiceLibraryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Voice Library",
                         style = MaterialTheme.typography.headlineMedium
                     )
                     Text(
-                        text = "Studio presets & personal cloned voices",
+                        text = "${voices.size} Bengali & English presets + personal voices",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -113,55 +118,96 @@ fun VoiceLibraryScreen(
             }
         }
 
-        // Filter Chips
+        // Scrollable Filter Chips (Language, Gender, Personal)
         item {
-            Row(
+            LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = filterLang == null && !onlyPersonal,
-                    onClick = {
-                        filterLang = null
-                        onlyPersonal = false
-                    },
-                    label = { Text("All (${voices.size})") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CyanContainer,
-                        selectedLabelColor = CyanPrimary
-                    ),
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                )
-                FilterChip(
-                    selected = filterLang == SupportedLanguage.BENGALI,
-                    onClick = { filterLang = if (filterLang == SupportedLanguage.BENGALI) null else SupportedLanguage.BENGALI },
-                    label = { Text("বাংলা") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CyanContainer,
-                        selectedLabelColor = CyanPrimary
-                    ),
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                )
-                FilterChip(
-                    selected = filterLang == SupportedLanguage.ENGLISH,
-                    onClick = { filterLang = if (filterLang == SupportedLanguage.ENGLISH) null else SupportedLanguage.ENGLISH },
-                    label = { Text("English") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CyanContainer,
-                        selectedLabelColor = CyanPrimary
-                    ),
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                )
-                FilterChip(
-                    selected = onlyPersonal,
-                    onClick = { onlyPersonal = !onlyPersonal },
-                    label = { Text("Mine") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CyanContainer,
-                        selectedLabelColor = CyanPrimary
-                    ),
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                )
+                item {
+                    FilterChip(
+                        selected = filterLang == null && filterGender == null && !onlyPersonal,
+                        onClick = {
+                            filterLang = null
+                            filterGender = null
+                            onlyPersonal = false
+                        },
+                        label = { Text("All (${voices.size})") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = filterLang == SupportedLanguage.BENGALI,
+                        onClick = {
+                            filterLang = if (filterLang == SupportedLanguage.BENGALI) null else SupportedLanguage.BENGALI
+                        },
+                        label = { Text("বাংলা") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = filterLang == SupportedLanguage.ENGLISH,
+                        onClick = {
+                            filterLang = if (filterLang == SupportedLanguage.ENGLISH) null else SupportedLanguage.ENGLISH
+                        },
+                        label = { Text("English") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = filterGender == "Male",
+                        onClick = {
+                            filterGender = if (filterGender == "Male") null else "Male"
+                        },
+                        label = { Text("Male") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = filterGender == "Female",
+                        onClick = {
+                            filterGender = if (filterGender == "Female") null else "Female"
+                        },
+                        label = { Text("Female") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = onlyPersonal,
+                        onClick = { onlyPersonal = !onlyPersonal },
+                        label = { Text("Mine") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CyanContainer,
+                            selectedLabelColor = CyanPrimary
+                        ),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
             }
         }
 
@@ -186,7 +232,7 @@ fun VoiceLibraryScreen(
                         Spacer(Modifier.height(8.dp))
                         Text("No voices match this filter", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = "Switch language filters or create a personal cloned voice profile.",
+                            text = "Switch language/gender filters or create a personal cloned voice profile.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -202,10 +248,13 @@ fun VoiceLibraryScreen(
                     shape = MaterialTheme.shapes.medium,
                     border = BorderStroke(
                         1.dp,
-                        if (voice.isCloned) TealSecondary.copy(alpha = 0.45f) else ObsidianOutline
+                        if (isPlayingSample) CyanPrimary
+                        else if (voice.isCloned) TealSecondary.copy(alpha = 0.45f)
+                        else ObsidianOutline
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .testTag("voice_card_${voice.id}")
                 ) {
                     Column(
@@ -218,7 +267,7 @@ fun VoiceLibraryScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(46.dp)
                                     .clip(CircleShape)
                                     .background(if (voice.isCloned) TealContainer else CyanContainer),
                                 contentAlignment = Alignment.Center
@@ -231,7 +280,10 @@ fun VoiceLibraryScreen(
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     Text(
                                         text = voice.name,
                                         style = MaterialTheme.typography.titleSmall,
@@ -239,8 +291,18 @@ fun VoiceLibraryScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
+                                    Surface(
+                                        color = ObsidianSurfaceHigh,
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        Text(
+                                            text = voice.gender.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = CyanPrimary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
                                     if (voice.isCloned) {
-                                        Spacer(Modifier.width(6.dp))
                                         Surface(
                                             color = TealContainer,
                                             shape = RoundedCornerShape(50)
@@ -249,15 +311,18 @@ fun VoiceLibraryScreen(
                                                 text = "CLONED",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = TealSecondary,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                             )
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = "${voice.language.displayName} (${voice.language.nativeName}) • ${voice.gender} • ${voice.style}",
+                                    text = "${voice.language.displayName} (${voice.language.nativeName}) • ${voice.style}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             if (voice.isCloned) {

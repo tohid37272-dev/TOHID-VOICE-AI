@@ -126,9 +126,13 @@ class TtsViewModel(
         val sample = if (language == SupportedLanguage.BENGALI) {
             "আসসালামু আলাইকুম, তোহিদ ভয়েস এআই স্টুডিওতে আপনাকে স্বাগতম। আজকে আমরা বাংলা কৃত্রিম কণ্ঠস্বর তৈরি করছি।"
         } else {
-            "Welcome to Tohid Voice AI. This open-source voice studio supports natural Bengali and English speech synthesis."
+            "Assalamu Alaikum! Welcome to Tohid Voice AI, an open-source Bengali and English voice studio."
         }
         _uiState.update { it.copy(text = sample, language = language) }
+    }
+
+    fun applySampleText(text: String) {
+        _uiState.update { it.copy(text = text) }
     }
 
     fun generate(

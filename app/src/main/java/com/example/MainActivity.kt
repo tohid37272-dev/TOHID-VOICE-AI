@@ -6,6 +6,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -237,11 +243,11 @@ private fun TohidVoiceApp(
                         ) {
                             topDestinations.forEach { item ->
                                 val selected = when (item.route) {
-                                    is HomeRoute -> destination?.hasRoute<HomeRoute>() == true
-                                    is TtsRoute -> destination?.hasRoute<TtsRoute>() == true
-                                    is VoiceCloneRoute -> destination?.hasRoute<VoiceCloneRoute>() == true
-                                    is VoiceLibraryRoute -> destination?.hasRoute<VoiceLibraryRoute>() == true
-                                    is HistoryRoute -> destination?.hasRoute<HistoryRoute>() == true
+                                    is HomeRoute -> destination.hasRoute<HomeRoute>()
+                                    is TtsRoute -> destination.hasRoute<TtsRoute>()
+                                    is VoiceCloneRoute -> destination.hasRoute<VoiceCloneRoute>()
+                                    is VoiceLibraryRoute -> destination.hasRoute<VoiceLibraryRoute>()
+                                    is HistoryRoute -> destination.hasRoute<HistoryRoute>()
                                     else -> false
                                 }
                                 NavigationBarItem(
@@ -274,11 +280,11 @@ private fun TohidVoiceApp(
                     ) {
                         topDestinations.forEach { item ->
                             val selected = when (item.route) {
-                                is HomeRoute -> destination?.hasRoute<HomeRoute>() == true
-                                is TtsRoute -> destination?.hasRoute<TtsRoute>() == true
-                                is VoiceCloneRoute -> destination?.hasRoute<VoiceCloneRoute>() == true
-                                is VoiceLibraryRoute -> destination?.hasRoute<VoiceLibraryRoute>() == true
-                                is HistoryRoute -> destination?.hasRoute<HistoryRoute>() == true
+                                is HomeRoute -> destination.hasRoute<HomeRoute>()
+                                is TtsRoute -> destination.hasRoute<TtsRoute>()
+                                is VoiceCloneRoute -> destination.hasRoute<VoiceCloneRoute>()
+                                is VoiceLibraryRoute -> destination.hasRoute<VoiceLibraryRoute>()
+                                is HistoryRoute -> destination.hasRoute<HistoryRoute>()
                                 else -> false
                             }
                             NavigationRailItem(
@@ -309,7 +315,19 @@ private fun TohidVoiceApp(
                         Box(modifier = Modifier.weight(1f)) {
                             NavHost(
                                 navController = navController,
-                                startDestination = HomeRoute
+                                startDestination = HomeRoute,
+                                enterTransition = {
+                                    fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(220)) { it / 18 }
+                                },
+                                exitTransition = {
+                                    fadeOut(animationSpec = tween(180))
+                                },
+                                popEnterTransition = {
+                                    fadeIn(animationSpec = tween(220))
+                                },
+                                popExitTransition = {
+                                    fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(180)) { it / 18 }
+                                }
                             ) {
                                 composable<HomeRoute> {
                                     HomeScreen(
@@ -361,6 +379,7 @@ private fun TohidVoiceApp(
                                         onInstructionsChange = ttsViewModel::updateInstructions,
                                         onSelectFormat = ttsViewModel::selectFormat,
                                         onInsertSample = ttsViewModel::insertSamplePrompt,
+                                        onApplySampleText = ttsViewModel::applySampleText,
                                         onGenerate = {
                                             val model = backendHealth.activeModels.firstOrNull {
                                                 it.modelId.equals(ttsState.selectedModelId, true)
@@ -507,7 +526,10 @@ private fun TohidVoiceApp(
             }
         }
 
-        if (showSplash) {
+        AnimatedVisibility(
+            visible = showSplash,
+            exit = fadeOut(animationSpec = tween(260))
+        ) {
             SplashScreen(onFinished = { showSplash = false })
         }
     }

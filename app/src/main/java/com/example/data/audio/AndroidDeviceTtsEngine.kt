@@ -5,6 +5,7 @@ import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import com.example.domain.model.SupportedLanguage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +21,8 @@ import java.util.UUID
  * Synthesizes real spoken Bengali and English audio to a WAV file using the Android
  * system TextToSpeech engine (free, on-device, zero API key required).
  *
- * Used automatically in Offline / Device Mode so the app speaks real words immediately
- * on any Android phone even before connecting a remote GPU IndicF5 / F5-TTS server.
+ * Selects matching system Voice profiles + distinct pitch/cadence tuning per preset
+ * so each voice in the Voice Library sounds audibly distinct even offline.
  */
 class AndroidDeviceTtsEngine(private val context: Context) {
 
@@ -37,6 +38,7 @@ class AndroidDeviceTtsEngine(private val context: Context) {
         outputFile: File,
         text: String,
         language: SupportedLanguage,
+        voiceId: String,
         voiceGender: String,
         speed: Float
     ): Result<SynthesizedSpeech> = mutex.withLock {
@@ -58,20 +60,16 @@ class AndroidDeviceTtsEngine(private val context: Context) {
                     )
                 }
 
-                val localeApplied = selectLocale(tts, language)
+                val localeApplied = selectLocaleAndVoice(tts, language, voiceId, voiceGender)
                 if (!localeApplied) {
                     return@withContext Result.failure(
                         IllegalStateException("${language.displayName} voice data is not installed on this device.")
                     )
                 }
 
-                val pitch = when {
-                    voiceGender.equals("Female", ignoreCase = true) -> 1.10f
-                    voiceGender.equals("Male", ignoreCase = true) -> 0.88f
-                    else -> 1.0f
-                }
-                tts.setPitch(pitch)
-                tts.setSpeechRate(speed.coerceIn(0.5f, 2.0f))
+                val (pitchTuning, rateTuning) = characterTuningForVoice(voiceId, voiceGender)
+                tts.setPitch(pitchTuning)
+                tts.setSpeechRate((speed * rateTuning).coerceIn(0.55f, 1.95f))
 
                 val utteranceId = UUID.randomUUID().toString()
                 val doneDeferred = CompletableDeferred<Result<Unit>>()
@@ -147,20 +145,82 @@ class AndroidDeviceTtsEngine(private val context: Context) {
         }
     }
 
-    private fun selectLocale(tts: TextToSpeech, language: SupportedLanguage): Boolean {
+    private fun selectLocaleAndVoice(
+        tts: TextToSpeech,
+        language: SupportedLanguage,
+        voiceId: String,
+        voiceGender: String
+    ): Boolean {
         val candidates = if (language == SupportedLanguage.BENGALI) {
-            listOf(Locale("bn", "BD"), Locale("bn", "IN"), Locale("bn"))
+            listOf(
+                Locale.Builder().setLanguage("bn").setRegion("BD").build(),
+                Locale.Builder().setLanguage("bn").setRegion("IN").build(),
+                Locale.Builder().setLanguage("bn").build()
+            )
         } else {
             listOf(Locale.US, Locale.UK, Locale.ENGLISH)
         }
+
+        var matchedLocale: Locale? = null
         for (locale in candidates) {
-            val res = tts.isLanguageAvailable(locale)
-            if (res >= TextToSpeech.LANG_AVAILABLE) {
+            if (tts.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
                 tts.language = locale
-                return true
+                matchedLocale = locale
+                break
             }
         }
-        return false
+        if (matchedLocale == null) return false
+
+        // Pick a matching offline system Voice if available for distinct timbre
+        runCatching {
+            val allVoices: Set<Voice> = tts.voices ?: return@runCatching
+            val langVoices = allVoices
+                .filter { v ->
+                    v.locale.language.equals(language.code, ignoreCase = true) &&
+                        !v.isNetworkConnectionRequired
+                }
+                .sortedBy { it.name }
+
+            if (langVoices.isNotEmpty()) {
+                val genderFiltered = when {
+                    voiceGender.equals("Female", true) -> langVoices.filter {
+                        val n = it.name.lowercase()
+                        n.contains("female") || n.contains("bnf") || n.contains("sfg") || n.contains("tpf") || n.contains("iol")
+                    }
+                    voiceGender.equals("Male", true) -> langVoices.filter {
+                        val n = it.name.lowercase()
+                        n.contains("male") || n.contains("bnm") || n.contains("iom") || n.contains("tpd") || n.contains("sfb")
+                    }
+                    else -> emptyList()
+                }.ifEmpty { langVoices }
+
+                val index = kotlin.math.abs(voiceId.hashCode()) % genderFiltered.size
+                tts.voice = genderFiltered[index]
+            }
+        }
+        return true
+    }
+
+    private fun characterTuningForVoice(voiceId: String, voiceGender: String): Pair<Float, Float> {
+        return when (voiceId) {
+            "indicf5_bn_tariq" -> 0.92f to 0.98f
+            "indicf5_bn_ayesha" -> 1.08f to 0.96f
+            "indicf5_bn_rafiq" -> 0.88f to 1.04f
+            "indicf5_bn_zainab" -> 1.04f to 0.92f
+            "indicf5_bn_yusuf" -> 0.82f to 0.94f
+            "indicf5_bn_maryam" -> 1.14f to 1.03f
+            "f5_en_bilal" -> 0.93f to 0.98f
+            "f5_en_amina" -> 1.06f to 0.93f
+            "f5_en_omar" -> 0.82f to 0.95f
+            "f5_en_hana" -> 1.12f to 1.02f
+            "f5_en_farhan" -> 0.97f to 1.06f
+            "f5_en_aria" -> 1.09f to 1.00f
+            else -> when {
+                voiceGender.equals("Female", ignoreCase = true) -> 1.08f to 1.0f
+                voiceGender.equals("Male", ignoreCase = true) -> 0.89f to 1.0f
+                else -> 1.0f to 1.0f
+            }
+        }
     }
 
     private fun readAudioDurationMs(file: File): Long =

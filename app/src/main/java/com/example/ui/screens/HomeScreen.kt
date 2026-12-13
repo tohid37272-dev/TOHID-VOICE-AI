@@ -104,9 +104,9 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Bengali & English Speech Studio",
+                        text = "আসসালামু আলাইকুম • Bengali & English Studio",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = CyanPrimary
                     )
                 }
                 Row(

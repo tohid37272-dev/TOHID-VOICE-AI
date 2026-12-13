@@ -105,9 +105,9 @@ def test_tts_returns_honest_501_when_model_weights_unavailable(tmp_path: Path):
         "/api/v1/tts/generate",
         headers=headers,
         json={
-            "text": "নমস্কার",
+            "text": "আসসালামু আলাইকুম",
             "language": "bn",
-            "voice_id": "indicf5_bn_ananya",
+            "voice_id": "indicf5_bn_tariq",
             "model_id": "indicf5",
             "speed": 1.0,
             "format": "wav",
